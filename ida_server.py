@@ -273,6 +273,8 @@ def tool_decompile(params):
         return f"ERROR: No function at {ea:#x}"
     try:
         cfunc = ida_hexrays.decompile(func.start_ea)
+        if not cfunc:
+            return "ERROR: Decompilation failed: Hex-Rays not available or returned no cfunc"
         return str(cfunc)
     except Exception as e:
         return f"ERROR: Decompilation failed: {e}"
@@ -284,11 +286,30 @@ def tool_microcode(params):
     if not func:
         return f"ERROR: No function at {ea:#x}"
     try:
+        try:
+            cfunc = ida_hexrays.decompile(func.start_ea)
+        except Exception as e:
+            return f"ERROR: Hex-Rays not available for microcode: {e}"
+        if not cfunc:
+            return "ERROR: Hex-Rays not available for microcode on this function"
         mbr = ida_hexrays.mba_ranges_t()
         mbr.ranges.push_back(idaapi.range_t(func.start_ea, func.end_ea))
         hf = ida_hexrays.hexrays_failure_t()
-        ml = ida_hexrays.mlist_t()
-        mba = ida_hexrays.gen_microcode(mbr, hf, ml, ida_hexrays.DECOMP_NO_WAIT, mat)
+        maturity_map = {
+            0: getattr(ida_hexrays, "MMAT_GENERATED", 0),
+            1: getattr(ida_hexrays, "MMAT_PREOPTIMIZED", 1),
+            2: getattr(ida_hexrays, "MMAT_LOCOPT", 2),
+            3: getattr(ida_hexrays, "MMAT_CALLS", 3),
+            4: getattr(ida_hexrays, "MMAT_GLBOPT1", 4),
+            5: getattr(ida_hexrays, "MMAT_GLBOPT2", 5),
+            6: getattr(ida_hexrays, "MMAT_GLBOPT3", 6),
+            7: getattr(ida_hexrays, "MMAT_LVARS", 7),
+        }
+        maturity = maturity_map.get(mat, mat)
+        try:
+            mba = ida_hexrays.gen_microcode(mbr, hf, None, ida_hexrays.DECOMP_NO_WAIT, maturity)
+        except TypeError:
+            mba = ida_hexrays.gen_microcode(mbr, hf)
         if not mba:
             return f"ERROR: gen_microcode failed: {hf.str}"
         lines = []
@@ -1004,7 +1025,8 @@ def tool_get_bytes(params):
 
 def tool_find_gadgets(params):
     """Search for ROP gadgets (ret, jmp reg, etc.) in the binary."""
-    ea = _resolve(params.get("ea"))
+    raw_ea = params.get("ea")
+    ea = _resolve(raw_ea) if raw_ea not in (None, "") else _get_idb_info()["min_ea"]
     limit = int(params.get("limit", 50))
     search_range = int(params.get("range", 0x10000))
     
@@ -1017,28 +1039,22 @@ def tool_find_gadgets(params):
     start_ea = ea or _get_idb_info()["min_ea"]
     end_ea = start_ea + search_range
     
-    # Common gadget suffixes
-    patterns = [
-        "C3",       # ret
-        "CB",       # retf
-        "C2 ?? ??", # ret n
-        "FF E?",    # jmp reg
-        "FF D?",    # call reg
-    ]
-    
     gadgets = []
-    for pattern in patterns:
-        curr = start_ea
-        while curr < end_ea and len(gadgets) < limit:
-            curr = ida_bytes.bin_search(curr, end_ea, bytes.fromhex(pattern.replace("??", "00").replace("?", "0")), None, ida_bytes.BIN_SEARCH_FORWARD, ida_bytes.BIN_SEARCH_NOCASE)
-            if curr == idc.BADADDR:
-                break
-            
+    curr = start_ea
+    while curr < end_ea and len(gadgets) < limit:
+        b0 = ida_bytes.get_byte(curr)
+        b1 = ida_bytes.get_byte(curr + 1) if curr + 1 < end_ea else None
+        is_gadget = (
+            b0 in (0xC3, 0xCB) or
+            b0 == 0xC2 or
+            (b0 == 0xFF and b1 is not None and (0xD0 <= b1 <= 0xDF or 0xE0 <= b1 <= 0xEF))
+        )
+        if is_gadget:
             disasm = idc.generate_disasm_line(curr, 0)
             if disasm:
                 gadgets.append({"ea": curr, "disasm": idc.tag_remove(disasm)})
-            curr += 1
-            
+        curr += 1
+
     return gadgets
 
 def tool_get_function_context(params):
@@ -1304,7 +1320,7 @@ console.log("[REAPER] Hooked {name} @ " + base.add(funcOffset));
     import re as _re
     safe = _re.sub(r'[^a-zA-Z0-9_]', '_', name)
     path = os.path.join(hooks_dir, f"hook_{safe}.js")
-    with open(path, "w") as fh:
+    with open(path, "w", encoding="utf-8") as fh:
         fh.write(script)
     return f"OK: Frida hook saved to {path}\n\n{script}"
 
@@ -1831,7 +1847,7 @@ if __name__ == '__main__':
     import re as _re
     safe = _re.sub(r'[^a-zA-Z0-9_]', '_', func_name or "exploit")
     path = os.path.join(exploits_dir, f"exploit_{safe}.py")
-    with open(path, "w") as fh:
+    with open(path, "w", encoding="utf-8") as fh:
         fh.write(script)
     return f"OK: Exploit template saved to {path}\n\n{script}"
 
@@ -2428,10 +2444,24 @@ def tool_generate_r2_script(params):
 
     # Collect structs from IDA's local types
     struct_lines = []
-    for idx in range(idc.get_struc_qty()):
-        sid = idc.get_struc_by_idx(idx)
-        sname = idc.get_struc_name(sid) or f"struct_{idx}"
-        struct_lines.append(f"    # struct {sname} (sid={sid:#x})")
+    try:
+        import ida_struct
+        qty = ida_struct.get_struc_qty()
+        for idx in range(qty):
+            sid = ida_struct.get_struc_by_idx(idx)
+            sptr = ida_struct.get_struc(sid)
+            sname = ida_struct.get_struc_name(sid) or f"struct_{idx}"
+            size = ida_struct.get_struc_size(sptr) if sptr else 0
+            struct_lines.append(f"    # struct {sname} (sid={sid:#x}, size={size})")
+    except Exception:
+        try:
+            qty = idc.get_struc_qty()
+            for idx in range(qty):
+                sid = idc.get_struc_by_idx(idx)
+                sname = idc.get_struc_name(sid) or f"struct_{idx}"
+                struct_lines.append(f"    # struct {sname} (sid={sid:#x})")
+        except Exception:
+            pass
 
     struct_block = "\n".join(struct_lines[:100]) if struct_lines else "    pass"
 
