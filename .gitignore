@@ -1,0 +1,53 @@
+# Local configuration and secrets
+config.json
+.env
+.env.*
+*.pem
+*.key
+.ida_ai_history
+.kiro/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# IDA databases and generated analysis workspaces
+*.id0
+*.id1
+*.id2
+*.idb
+*.i64
+*.til
+*.nam
+*.sig
+*.bak
+*.dll
+*.exe
+.ida_ai_workspaces/
+Spotify.dll/
+chroma_db/
+
+# Generated logs and bulky runtime output
+.tmp/
+*.log
+run.txt
+ida_ai/debug_rebuild.log
+
+# Node/Wails/VSCode build artifacts
+node_modules/
+dist/
+build/bin/
+wails_gui/frontend/dist/
+vscode-ida-ai/out/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

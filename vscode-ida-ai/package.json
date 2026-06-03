@@ -1,0 +1,65 @@
+{
+  "name": "ida-ai",
+  "displayName": "IDA-AI",
+  "description": "VSCode companion for IDA-AI analysis workspaces.",
+  "version": "0.1.0",
+  "publisher": "ida-ai",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onCommand:ida-ai.refreshStatus",
+    "onCommand:ida-ai.openKnowledgeGraph",
+    "onCommand:ida-ai.openDiffView",
+    "onCommand:ida-ai.queryFunction",
+    "onCommand:ida-ai.renameFunction"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "IDA-AI",
+      "properties": {
+        "ida-ai.serverUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:13370",
+          "description": "IDA-AI HTTP server URL."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "ida-ai.refreshStatus",
+        "title": "IDA-AI: Refresh Server Status"
+      },
+      {
+        "command": "ida-ai.openKnowledgeGraph",
+        "title": "IDA-AI: Open Knowledge Graph"
+      },
+      {
+        "command": "ida-ai.openDiffView",
+        "title": "IDA-AI: Open Binary Diff View"
+      },
+      {
+        "command": "ida-ai.queryFunction",
+        "title": "IDA-AI: Query Function At Cursor"
+      },
+      {
+        "command": "ida-ai.renameFunction",
+        "title": "IDA-AI: Rename Function At Cursor"
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.3.0"
+  }
+}

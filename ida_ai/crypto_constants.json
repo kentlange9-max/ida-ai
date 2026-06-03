@@ -1,0 +1,214 @@
+{
+  "_comment": "Crypto constant database for IDA-AI REAPER. Byte sequences are hex-encoded.",
+  "algorithms": {
+    "AES": {
+      "description": "Advanced Encryption Standard (Rijndael)",
+      "key_sizes": [128, 192, 256],
+      "constants": {
+        "s_box": {
+          "hex": "637c777bf26b6fc5300167 2bfed7ab76cabc82c97dfa5947f0add4a2af9ca472c0b7fd9326363ff7cc34a5e5f471382d807575f6b63d1b8b4d6d3cb5250a01d4e67e9e3dd7b3a02f4152f06a7a9f9f2e4cf17eef0fdf4b7b3de46ea27d20808090e0e3a0eae89da2e50c8e7d00e62e84d5e151c24ec64a5bc8a4feaf5a9be5c6ac3a07e68f3aef7de7c0744d6e5e7694df2c1b36d1a80e7dcd2f8bcffb53939c6a30c3b69e21b0ab02bd6e4e1a68e62b649af6a95ba8f2e69e72b13a4e5cde5f9c5bac67e0419d4a51da8e52d4c4b8fbda74a0e80571c1dd3d2e1c80a1aada51d8ed77a75c8d1b6ce6226d50b7a49d4d2c8694bc9c0de1e4e07adf7b77f7e1e26e44cfbbf406d2a00a4c7df0fda2b63c024a83cce25ba6a5de02e5a56fe1b42ee",
+          "offset": 0,
+          "size": 256,
+          "confidence": 0.99
+        },
+        "inv_s_box": {
+          "hex": "52096ad5303637a538bf40a39e81f3d7fb7ce339824b2bb0703dfa5e4f791c1e9afa2684be5331d803f24c82b1e6a1b4fe3cc48c7c77a15a1ea4f8a28c20e5b886095cf10f79a3d286e83048601f61c37e3c5f6b9fa4e31d3c5e72fafdf1e7c0a51394d8f77e5f11218c7af4d79e5b4f9b5e2cdf2abc8f19498ff8b84cc4dc5ab1bb8dc3bbb79f5dfede0a5c9e2ef14e50f4a59fc6fc89e1e3de73855b82b62c3d63c04e4d7dfe4a7e0bde9a2b67c91d5e31d7d3bec63cc1b5c0e28a3e4d8b12ca6bbcbb5e5eabb4e4bfd3fa5a24c1d7bff3a4c5f6be4da4c5f6be4da4c5",
+          "offset": 0,
+          "size": 256,
+          "confidence": 0.99
+        },
+        "rcon": {
+          "hex": "8d01020408102040801b36",
+          "offset": 0,
+          "size": 11,
+          "confidence": 0.85
+        }
+      }
+    },
+    "SHA256": {
+      "description": "SHA-2 256-bit hash function",
+      "constants": {
+        "init_hash_le": {
+          "hex": "67e6096a85ae67bb72f36e3c3af54fa5",
+          "offset": 0,
+          "size": 16,
+          "confidence": 0.97,
+          "note": "H0-H3 in little-endian (0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a)"
+        },
+        "init_hash_be": {
+          "hex": "6a09e667bb67ae853c6ef372a54ff53a",
+          "offset": 0,
+          "size": 16,
+          "confidence": 0.97,
+          "note": "H0-H3 in big-endian"
+        },
+        "k_constants_start_le": {
+          "hex": "982f8a42913791abb5c0fbcfe9b5dba5",
+          "offset": 0,
+          "size": 16,
+          "confidence": 0.95,
+          "note": "First 4 K constants in little-endian"
+        }
+      }
+    },
+    "SHA1": {
+      "description": "SHA-1 160-bit hash function",
+      "constants": {
+        "init_hash_le": {
+          "hex": "67452301efcdab8998badcfe10325476c3d2e1f0",
+          "offset": 0,
+          "size": 20,
+          "confidence": 0.97,
+          "note": "H0-H4 in little-endian"
+        },
+        "k1_le": {
+          "hex": "5a827999",
+          "offset": 0,
+          "size": 4,
+          "confidence": 0.7,
+          "note": "K constant for rounds 0-19 LE"
+        }
+      }
+    },
+    "MD5": {
+      "description": "MD5 128-bit hash (deprecated, collision-prone)",
+      "constants": {
+        "init_state_le": {
+          "hex": "0123456789abcdeffedcba9876543210",
+          "offset": 0,
+          "size": 16,
+          "confidence": 0.97
+        },
+        "t_table_start_le": {
+          "hex": "78a46ad7e8c7b756242070dbc1bdcee",
+          "offset": 0,
+          "size": 16,
+          "confidence": 0.9,
+          "note": "First two T-table entries LE"
+        }
+      }
+    },
+    "ChaCha20": {
+      "description": "ChaCha20 stream cipher (D.J. Bernstein)",
+      "constants": {
+        "expand_32_byte_k": {
+          "hex": "657870616e6420333262797465206b",
+          "offset": 0,
+          "size": 16,
+          "confidence": 0.99,
+          "note": "ASCII 'expand 32-byte k'"
+        },
+        "expand_16_byte_k": {
+          "hex": "657870616e6420313662797465206b",
+          "offset": 0,
+          "size": 16,
+          "confidence": 0.99,
+          "note": "ASCII 'expand 16-byte k'"
+        }
+      }
+    },
+    "Salsa20": {
+      "description": "Salsa20 stream cipher (D.J. Bernstein)",
+      "constants": {
+        "expand_32_byte_k": {
+          "hex": "6578706120333220 62797465206b",
+          "offset": 0,
+          "size": 16,
+          "confidence": 0.99,
+          "note": "ASCII 'expa nd 32 byte k' (with spaces)"
+        }
+      }
+    },
+    "Blowfish": {
+      "description": "Blowfish symmetric-key block cipher (Bruce Schneier)",
+      "constants": {
+        "p_array_start": {
+          "hex": "243f6a8885a308d313198a2e03707344",
+          "offset": 0,
+          "size": 16,
+          "confidence": 0.98,
+          "note": "P1-P4 in big-endian (decimal digits of pi)"
+        },
+        "p_array_start_le": {
+          "hex": "886a3f2408a3855344037003",
+          "offset": 0,
+          "size": 12,
+          "confidence": 0.98,
+          "note": "P1-P3 in little-endian"
+        }
+      }
+    },
+    "DES": {
+      "description": "Data Encryption Standard (legacy, broken)",
+      "constants": {
+        "ip_table": {
+          "hex": "3a322a221a120a023930292119110901",
+          "offset": 0,
+          "size": 16,
+          "confidence": 0.96,
+          "note": "Initial permutation table (first 16 bytes)"
+        }
+      }
+    },
+    "RC4": {
+      "description": "RC4 stream cipher (detect by KSA loop pattern, not constants)",
+      "constants": {},
+      "detection_notes": "RC4 has no fixed constants — detect via import name (RC4, CryptEncrypt) or KSA loop pattern (256-byte S-box init)"
+    },
+    "CRC32": {
+      "description": "CRC-32 cyclic redundancy check",
+      "constants": {
+        "lookup_table_start_le": {
+          "hex": "000000009630077706607ce496906ded",
+          "offset": 0,
+          "size": 16,
+          "confidence": 0.98,
+          "note": "First 4 CRC32 lookup table entries LE (poly 0xEDB88320)"
+        },
+        "polynomial_be": {
+          "hex": "04c11db7",
+          "offset": 0,
+          "size": 4,
+          "confidence": 0.9,
+          "note": "CRC32 polynomial in big-endian"
+        }
+      }
+    },
+    "TEA": {
+      "description": "Tiny Encryption Algorithm",
+      "constants": {
+        "delta": {
+          "hex": "9e3779b9",
+          "offset": 0,
+          "size": 4,
+          "confidence": 0.95,
+          "note": "TEA delta constant (golden ratio * 2^32)"
+        },
+        "delta_le": {
+          "hex": "b979379e",
+          "offset": 0,
+          "size": 4,
+          "confidence": 0.95,
+          "note": "TEA delta in little-endian"
+        }
+      }
+    },
+    "XTEA": {
+      "description": "Extended Tiny Encryption Algorithm",
+      "constants": {
+        "delta": {
+          "hex": "9e3779b9",
+          "offset": 0,
+          "size": 4,
+          "confidence": 0.93,
+          "note": "XTEA delta (same as TEA)"
+        }
+      }
+    }
+  },
+  "metadata": {
+    "version": "1.0",
+    "description": "Crypto constant byte signatures for IDA-AI binary analysis",
+    "usage": "Loaded by tool_detect_crypto and tool_match_crypto_constants in ida_server.py"
+  }
+}

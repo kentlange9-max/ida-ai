@@ -1,0 +1,12 @@
+{
+  "provider_order": ["openrouter", "groq", "wisgate", "samba"],
+  "openrouter_api_keys": [],
+  "groq_api_keys": [],
+  "wisgate_api_keys": [],
+  "samba_api_keys": [],
+  "ida_server_host": "127.0.0.1",
+  "ida_server_port": 13370,
+  "autonomous_mode": true,
+  "max_auto_turns": 300,
+  "temperature": 0.3
+}
