@@ -464,6 +464,8 @@ def tool_rename_local_var(params):
         return f"ERROR: No function at {func_ea:#x}"
     try:
         cfunc = ida_hexrays.decompile(func.start_ea)
+        if not cfunc:
+            return "ERROR: Hex-Rays not available for local variable rename on this function"
         lvars = cfunc.get_lvars()
         old_name = params["old"]
         new_name = params["new"]
@@ -847,6 +849,8 @@ def tool_set_lvar_type(params):
     if not func: return "ERROR: Function not found."
     try:
         cfunc = ida_hexrays.decompile(func.start_ea)
+        if not cfunc:
+            return "ERROR: Hex-Rays not available for local variable typing on this function"
         tinfo = ida_typeinf.tinfo_t()
 
         # IDA's parse_decl needs a full C declaration: "type dummy_name;"
@@ -1621,6 +1625,9 @@ def tool_emulate_function(params):
         return f"ERROR: Cannot read bytes at {ea:#x}"
 
     info = _get_idb_info()
+    arch = str(info.get("arch", "")).lower()
+    if arch not in ("metapc", "pc", "x86", "i386", "386", "x64", "amd64"):
+        return f"ERROR: Unicorn emulation unsupported for architecture '{info.get('arch', 'unknown')}'"
     is_64 = info["bits"] == 64
 
     # Parse optional register/memory setup

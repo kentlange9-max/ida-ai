@@ -113,6 +113,22 @@ python -m py_compile $files
 `verify_enhancement_suite.py` is intentionally offline. It does not require live
 IDA, Redis, Docker, network access, or LLM API keys.
 
+For live IDA bridge coverage, load `ida_server.py` in IDA and run:
+
+```bash
+python verify_ida_live.py --json .tmp\ida_live_report.json
+```
+
+To include mutation tools, run against the disposable `CRACKME_live_verify.exe`
+copy only:
+
+```bash
+python verify_ida_live.py --include-stateful --json .tmp\ida_live_stateful_report.json
+```
+
+Stateful mode refuses to run unless the connected IDB filename is
+`CRACKME_live_verify.exe`, so it cannot accidentally mutate other IDA projects.
+
 ## Common Debugging
 
 ### IDA is open, but the CLI says disconnected

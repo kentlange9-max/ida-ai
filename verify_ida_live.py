@@ -16,21 +16,27 @@ from ida_ai.config import get_config
 from ida_ai.ida_client import IDAClient
 
 
-DESTRUCTIVE_OR_STATEFUL = {
+STATEFUL_TOOLS = [
     "rename_function",
-    "rename_local_var",
     "rename_global",
     "set_func_type",
-    "set_lvar_type",
     "define_struct",
     "color_function",
     "add_comment",
     "patch_bytes",
-    "appcall",
     "rename_source",
     "run_command",
-    "web_search",
+]
+
+EXPECTED_WARN_TOOLS = [
+    "rename_local_var",
+    "set_lvar_type",
+    "appcall",
     "emulate_function",
+]
+
+EXTERNAL_TOOLS = {
+    "web_search",
 }
 
 
@@ -115,8 +121,14 @@ def status_for(tool, payload):
         text = payload if isinstance(payload, str) else payload.get("result", "")
         if "Hex-Rays not available" in text or "returned no cfunc" in text:
             return "WARN", "Hex-Rays unavailable in this IDA session"
+        if "Decompilation failed" in text:
+            return "WARN", "decompiler-dependent tool unavailable in this session"
         if "Unicorn Engine not installed" in text:
             return "WARN", "optional Unicorn dependency unavailable"
+        if "Appcall requires an active debugger session" in text:
+            return "WARN", "debugger-dependent tool unavailable without active debugger"
+        if "emulation unsupported" in text.lower():
+            return "WARN", "emulation unsupported for this processor"
         if "function not found" in text.lower():
             return "WARN", "target-specific result unavailable"
         return "FAIL", text
@@ -189,6 +201,37 @@ def build_commands(func, funcs, safe_name):
     }
 
 
+def build_stateful_commands(func, funcs, safe_name):
+    ea = func.get("ea")
+    func_name = func.get("name") or "target"
+    global_ea = 0x1000
+    return {
+        "rename_function": {"ea": ea, "name": safe_name + "_renamed_main"},
+        "rename_global": {"ea": global_ea, "name": safe_name + "_global_string"},
+        "set_func_type": {"ea": ea, "decl": "int __cdecl %s(void)" % safe_name},
+        "define_struct": {"decl": "struct ida_ai_live_verify_struct { int field; };\n"},
+        "color_function": {"ea": ea, "color": "#33AA55"},
+        "add_comment": {"ea": ea, "comment": "IDA-AI live verifier mutation smoke test", "anterior": True},
+        "patch_bytes": {"ea": ea, "bytes": "00"},
+        "rename_source": {
+            "old_filename": safe_name + ".c",
+            "new_filename": safe_name + "_renamed.c",
+            "old_subdir": "verify",
+            "new_subdir": "verify",
+        },
+        "run_command": {"cmd": "echo ida_ai_live_verify", "cwd": os.getcwd()},
+        "rename_local_var": {"func_ea": ea, "old": "a1", "new": safe_name + "_arg"},
+        "set_lvar_type": {"func_ea": ea, "var_name": "a1", "type_decl": "int"},
+        "appcall": {"func_name": func_name, "args": []},
+        "emulate_function": {"ea": ea, "max_instructions": 16},
+    }
+
+
+def verify_disposable_target(info):
+    path = info.get("file", "")
+    return os.path.basename(path).lower() == "crackme_live_verify.exe"
+
+
 def run_tool(ida, tool, params):
     start = time.time()
     try:
@@ -226,6 +269,7 @@ def main():
     func, funcs = first_function(ida)
     safe_name = "ida_ai_live_verify"
     commands = build_commands(func, funcs, safe_name)
+    stateful_commands = build_stateful_commands(func, funcs, safe_name)
 
     print("IDA-AI live verifier")
     print("Transport: %s" % ida.transport)
@@ -240,13 +284,32 @@ def main():
         results.append(result)
         print("[%s] %-28s %5sms  %s" % (result["status"], tool, result["elapsed_ms"], result["detail"]))
 
-    skipped = sorted(DESTRUCTIVE_OR_STATEFUL)
-    for tool in skipped:
-        print("[SKIP] %-28s stateful/destructive or external side effect" % tool)
-
+    skipped = sorted(EXTERNAL_TOOLS)
     if args.include_stateful:
-        print()
-        print("Stateful mode is intentionally not implemented here; use manual IDB snapshots before mutation tests.")
+        if not verify_disposable_target(info):
+            print()
+            print("Refusing stateful tests: connected IDB is not CRACKME_live_verify.exe")
+            print("Stateful tests are only allowed against the disposable verifier copy.")
+        else:
+            print()
+            print("Running stateful tests against disposable CRACKME verifier copy...")
+            for tool in STATEFUL_TOOLS + EXPECTED_WARN_TOOLS:
+                params = stateful_commands.get(tool, {})
+                result = run_tool(ida, tool, params)
+                results.append(result)
+                print("[%s] %-28s %5sms  %s" % (result["status"], tool, result["elapsed_ms"], result["detail"]))
+            # Rename the source file back so repeat runs are deterministic.
+            back = run_tool(ida, "rename_source", {
+                "old_filename": safe_name + "_renamed.c",
+                "new_filename": safe_name + ".c",
+                "old_subdir": "verify",
+                "new_subdir": "verify",
+            })
+            results.append(back)
+            print("[%s] %-28s %5sms  %s" % (back["status"], "rename_source_back", back["elapsed_ms"], back["detail"]))
+
+    for tool in skipped:
+        print("[SKIP] %-28s external dependency or intentionally crash-prone in smoke mode" % tool)
 
     passed = len([r for r in results if r["status"] == "PASS"])
     warned = len([r for r in results if r["status"] == "WARN"])
